@@ -1,0 +1,8 @@
+app\Reporte.class
+app\Asignacion.class
+app\DB.class
+app\CatalogoDAO.class
+app\ReporteDAO.class
+app\Main.class
+app\AsignacionDAO.class
+app\CatalogoDAO$Opcion.class
