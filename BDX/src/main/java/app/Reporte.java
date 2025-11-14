@@ -16,6 +16,9 @@ public class Reporte {
     public LocalDateTime fechaCreacion;
     public LocalDateTime fechaCierre;
 
+    // Constructor opcional (no rompe nada)
+    public Reporte() {}
+
     @Override
     public String toString() {
         return String.format("#%d [%s] %s (cat=%d pri=%d) por usr=%d",
