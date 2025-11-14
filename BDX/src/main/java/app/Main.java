@@ -28,7 +28,7 @@ public class Main {
                     case "3" -> completarAtencion(asignacionDAO, catalogoDAO);
                     case "4" -> cerrarReporte(reporteDAO, catalogoDAO);
                     case "5" -> verSLA(reporteDAO);
-                    case "0" -> { System.out.println("Bye!"); return; }
+                    case "0" -> { System.out.println("Bye!"); sc.close(); return; }
                     default -> System.out.println("Opción inválida");
                 }
             } catch (Exception e) {
@@ -37,33 +37,33 @@ public class Main {
         }
     }
 
+    // =======================================================
+    // CREAR REPORTE
+    // =======================================================
     private static void crearReporte(ReporteDAO dao, CatalogoDAO cat) throws Exception {
-        // Mostrar ciudadanos
         List<CatalogoDAO.Opcion> ciudadanos = cat.usuariosPorRol("CIUDADANO");
         CatalogoDAO.imprimirOpciones("Usuarios (CIUDADANO)", ciudadanos);
         if (ciudadanos.isEmpty()) {
             System.out.println("No hay usuarios ciudadanos registrados.");
             return;
         }
-        int idReporta = leerEntero("id_reporta");
+        int idReporta = leerIdValido(ciudadanos, "id_reporta");
 
-        // Mostrar categorías
         List<CatalogoDAO.Opcion> cats = cat.categorias();
         CatalogoDAO.imprimirOpciones("Categorías", cats);
         if (cats.isEmpty()) {
             System.out.println("No hay categorías en la BD.");
             return;
         }
-        int idCat = leerEntero("id_categoria");
+        int idCat = leerIdValido(cats, "id_categoria");
 
-        // Mostrar prioridades
         List<CatalogoDAO.Opcion> pris = cat.prioridades();
         CatalogoDAO.imprimirOpciones("Prioridades", pris);
         if (pris.isEmpty()) {
             System.out.println("No hay prioridades cargadas.");
             return;
         }
-        int idPri = leerEntero("id_prioridad");
+        int idPri = leerIdValido(pris, "id_prioridad");
 
         System.out.print("Título: ");
         String titulo = sc.nextLine();
@@ -71,6 +71,7 @@ public class Main {
         String desc = sc.nextLine();
         System.out.print("Dirección (opcional): ");
         String dir = sc.nextLine();
+
         System.out.print("Lat (ENTER si nulo): ");
         String sLat = sc.nextLine().trim();
         System.out.print("Lon (ENTER si nulo): ");
@@ -82,24 +83,25 @@ public class Main {
         System.out.println("✅ Reporte creado con id=" + id + " (estado ABIERTO)");
     }
 
+    // =======================================================
+    // ASIGNAR TÉCNICO
+    // =======================================================
     private static void asignarTecnico(AsignacionDAO dao, CatalogoDAO cat) throws Exception {
-        // Mostrar reportes abiertos
         List<CatalogoDAO.Opcion> abiertos = cat.reportesPorEstado("ABIERTO");
         CatalogoDAO.imprimirOpciones("Reportes ABIERTO", abiertos);
         if (abiertos.isEmpty()) {
             System.out.println("No hay reportes ABIERTO disponibles.");
             return;
         }
-        int idRep = leerEntero("id_reporte");
+        int idRep = leerIdValido(abiertos, "id_reporte");
 
-        // Mostrar técnicos
         List<CatalogoDAO.Opcion> tecnicos = cat.usuariosPorRol("TECNICO");
         CatalogoDAO.imprimirOpciones("Técnicos disponibles", tecnicos);
         if (tecnicos.isEmpty()) {
             System.out.println("No hay técnicos activos.");
             return;
         }
-        int idTec = leerEntero("id_tecnico");
+        int idTec = leerIdValido(tecnicos, "id_tecnico");
 
         System.out.print("Comentario: ");
         String com = sc.nextLine();
@@ -108,6 +110,9 @@ public class Main {
         System.out.println("✅ Asignación creada id=" + idAsig + ". (Reporte pasa a EN_PROGRESO)");
     }
 
+    // =======================================================
+    // COMPLETAR ATENCIÓN
+    // =======================================================
     private static void completarAtencion(AsignacionDAO dao, CatalogoDAO cat) throws Exception {
         List<CatalogoDAO.Opcion> asigns = cat.asignacionesAbiertas();
         CatalogoDAO.imprimirOpciones("Asignaciones abiertas", asigns);
@@ -115,7 +120,7 @@ public class Main {
             System.out.println("No hay asignaciones abiertas.");
             return;
         }
-        int idAsig = leerEntero("id_asignacion");
+        int idAsig = leerIdValido(asigns, "id_asignacion");
 
         System.out.print("Comentario final: ");
         String com = sc.nextLine();
@@ -123,6 +128,9 @@ public class Main {
         System.out.println("✅ Atención completada. Reporte marcado como RESUELTO.");
     }
 
+    // =======================================================
+    // CERRAR REPORTE
+    // =======================================================
     private static void cerrarReporte(ReporteDAO dao, CatalogoDAO cat) throws Exception {
         List<CatalogoDAO.Opcion> resueltos = cat.reportesPorEstado("RESUELTO");
         CatalogoDAO.imprimirOpciones("Reportes RESUELTO", resueltos);
@@ -130,11 +138,26 @@ public class Main {
             System.out.println("No hay reportes RESUELTO para cerrar.");
             return;
         }
-        int idRep = leerEntero("id_reporte");
+        int idRep = leerIdValido(resueltos, "id_reporte");
 
-        System.out.print("Calificación (1..5 o ENTER): ");
-        String cal = sc.nextLine().trim();
-        Integer calif = cal.isEmpty() ? null : Integer.valueOf(cal);
+        Integer calif = null;
+        while (true) {
+            System.out.print("Calificación (1..5 o ENTER): ");
+            String cal = sc.nextLine().trim();
+            if (cal.isEmpty()) break;
+            try {
+                int n = Integer.parseInt(cal);
+                if (n < 1 || n > 5) {
+                    System.out.println("Calificación inválida (1 a 5).");
+                    continue;
+                }
+                calif = n;
+                break;
+            } catch (Exception e) {
+                System.out.println("Valor inválido.");
+            }
+        }
+
         System.out.print("Comentario de cierre: ");
         String com = sc.nextLine();
 
@@ -142,13 +165,33 @@ public class Main {
         System.out.println("✅ Reporte CERRADO.");
     }
 
+    // =======================================================
+    // VISTA SLA
+    // =======================================================
     private static void verSLA(ReporteDAO dao) throws Exception {
         var rows = dao.vistaSLA();
-        if (rows.isEmpty()) System.out.println("(sin datos)");
+        if (rows.isEmpty()) {
+            System.out.println("(sin datos)");
+            return;
+        }
         rows.forEach(System.out::println);
     }
 
-    // 🔸 Método auxiliar para leer enteros con validación
+    // =======================================================
+    // VALIDACIÓN DE IDs
+    // =======================================================
+    private static int leerIdValido(List<CatalogoDAO.Opcion> ops, String label) {
+        while (true) {
+            int id = leerEntero(label);
+            boolean ok = ops.stream().anyMatch(o -> o.id == id);
+            if (ok) return id;
+            System.out.println("ID no válido, selecciona uno de la lista.");
+        }
+    }
+
+    // =======================================================
+    // LEER ENTERO SEGURO
+    // =======================================================
     private static int leerEntero(String label) {
         while (true) {
             try {
